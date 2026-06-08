@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🎥 晟思视频会议</title>
+  <style>
+    /* 全局样式：设置所有元素使用 border-box 盒模型，方便计算宽高 */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* 页面主体样式：设置字体、最大宽度、背景色等 */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 15px;
+      background: #f5f5f5;
+    }
+
+    /* 标题样式：设置字体大小、颜色、居中对齐 */
+    h2 {
+      font-size: 20px;
+      margin: 0 0 15px 0;
+      text-align: center;
+      color: #333;
+    }
+
+    /* 房间号标题样式：设置为蓝色加粗 */
+    #roomTitle {
+      color: #2196F3;
+      font-weight: bold;
+    }
+
+    /* 视频网格布局：使用 CSS Grid 实现响应式布局 */
+    .video-grid {
+      display: grid;
+      /* 自动适应列数，每列最小 300px，最大 1fr（均分剩余空间） */
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 15px; /* 网格间距 */
+      width: 100%;
+    }
+
+    /* 单个视频项样式：白色背景、圆角、阴影、相对定位 */
+    .video-item {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    /* 视频元素样式：占满容器、黑色背景、16:9 宽高比 */
+    .video-item video {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #1e1e1e;
+      aspect-ratio: 16/9;
+      object-fit: cover; /* 保持比例填充，可能裁剪 */
+    }
+
+    /* 参与者名称标签样式：半透明黑色背景、白色文字、绝对定位在底部 */
+    .video-item p {
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 14px;
+      text-align: center;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+
+    /* 移动端适配（屏幕宽度 ≤ 768px） */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      h2 {
+        font-size: 16px;
+        margin-bottom: 10px;
+      }
+
+      .video-grid {
+        /* 单列布局 */
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .video-item {
+        border-radius: 8px;
+      }
+
+      .video-item video {
+        aspect-ratio: 16/9;
+      }
+
+      .video-item p {
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+    }
+
+    /* 小屏手机适配（屏幕宽度 ≤ 480px） */
+    @media (max-width: 480px) {
+      body {
+        padding: 8px;
+      }
+
+      h2 {
+        font-size: 14px;
+      }
+
+      .video-grid {
+        gap: 8px;
+      }
+
+      .video-item p {
+        font-size: 11px;
+        padding: 5px 8px;
+      }
+    }
+
+    /* 横屏模式适配（高度 ≤ 500px 且横向） */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .video-grid {
+        /* 减小最小宽度以适应横屏 */
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+
+      .video-item video {
+        aspect-ratio: 16/9;
+      }
+    }
+
+    /* 控制按钮容器 */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+
+    /* 控制按钮样式 */
+    .control-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-btn-primary {
+      background: #2196F3;
+      color: white;
+    }
+
+    .control-btn-primary:hover {
+      background: #1976D2;
+    }
+
+    .control-btn-primary:active {
+      background: #1565C0;
+    }
+
+    .control-btn-success {
+      background: #4CAF50;
+      color: white;
+    }
+
+    .control-btn-success:hover {
+      background: #388E3C;
+    }
+
+    .control-btn-warning {
+      background: #FF9800;
+      color: white;
+    }
+
+    .control-btn-warning:hover {
+      background: #F57C00;
+    }
+
+    .control-btn-danger {
+      background: #F44336;
+      color: white;
+    }
+
+    .control-btn-danger:hover {
+      background: #D32F2F;
+    }
+
+    .control-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 纪要面板 */
+    .summary-panel {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-top: 15px;
+      overflow: hidden;
+    }
+
+    .summary-header {
+      padding: 12px 15px;
+      background: #2196F3;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-header h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .summary-content {
+      padding: 15px;
+      max-height: 300px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    .summary-content:empty::before {
+      content: '会议纪要将在此显示...';
+      color: #999;
+    }
+
+    .summary-timestamp {
+      font-size: 11px;
+      color: #666;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #eee;
+    }
+
+    .transcript-item {
+      margin-bottom: 10px;
+      padding: 8px;
+      background: #f8f9fa;
+      border-radius: 6px;
+    }
+
+    .transcript-speaker {
+      font-weight: bold;
+      color: #2196F3;
+      margin-bottom: 4px;
+    }
+
+    .transcript-text {
+      color: #333;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 12px;
+    }
+
+    .status-active {
+      background: #E8F5E9;
+      color: #2E7D32;
+    }
+
+    .status-inactive {
+      background: #FFF3E0;
+      color: #E65100;
+    }
+
+    .status-recording {
+      background: #FFEBEE;
+      color: #C62828;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.6; }
+      100% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+<!-- 页面标题：显示会议室名称 -->
+<h2>🎥 晟思视频会议 - 房间号：<span id="roomTitle">未连接</span></h2>
+
+<!-- 控制按钮 -->
+<div class="controls">
+  <button id="joinBtn" class="control-btn control-btn-primary">
+    📹 加入会议
+  </button>
+  <button id="startSummaryBtn" class="control-btn control-btn-success" disabled>
+    📝 开始纪要
+  </button>
+  <button id="stopSummaryBtn" class="control-btn control-btn-warning" disabled>
+    ⏹️ 停止纪要
+  </button>
+  <button id="downloadSummaryBtn" class="control-btn control-btn-primary" disabled>
+    📥 下载纪要
+  </button>
+</div>
+
+<!-- 状态显示 -->
+<div id="statusBar" class="status-indicator status-inactive">
+  <span>●</span>
+  <span>等待连接</span>
+</div>
+
+<!-- 视频容器：用于动态插入所有参与者的视频画面 -->
+<div id="videoContainer" class="video-grid"></div>
+
+<!-- 智能纪要面板 -->
+<div class="summary-panel">
+  <div class="summary-header">
+    <h3>📝 智能会议纪要</h3>
+    <span id="summaryStatus" class="status-indicator status-inactive">
+      <span>●</span>
+      <span>未启动</span>
+    </span>
+  </div>
+  <div id="summaryContent" class="summary-content"></div>
+</div>
+
+<script type="module">
+  /**
+   * ============================================================================
+   * LiveKit SDK 导入与核心概念说明
+   * ============================================================================
+   *
+   * LiveKit 是一个开源的实时音视频通信平台，基于 WebRTC 技术构建。
+   * 它提供了简洁的 API 来实现复杂的音视频通信功能。
+   *
+   * 核心概念：
+   * 1. Room（房间）：代表一个虚拟会议室，多个参与者可以在同一个房间内音视频通话
+   * 2. Participant（参与者）：加入房间的用户，分为本地参与者（local）和远程参与者（remote）
+   * 3. Track（轨道）：音视频数据流，分为：
+   *    - Video Track：视频轨道
+   *    - Audio Track：音频轨道
+   * 4. Publication（发布）：将本地的音视频轨道发布到房间，让其他人能看到/听到
+   * 5. Subscription（订阅）：订阅其他参与者的音视频轨道，以便播放
+   * 6. SFU（Selective Forwarding Unit）：LiveKit 服务器负责接收所有参与者的媒体流，
+   *    然后根据需求转发给其他参与者，而不是简单的 P2P 连接
+   *
+   * 工作流程：
+   * 1. 客户端通过 Token 连接到 LiveKit 服务器
+   * 2. 加入指定的房间（Room）
+   * 3. 本地参与者发布自己的音视频轨道（Camera/Microphone）
+   * 4. 订阅房间内其他参与者的音视频轨道
+   * 5. LiveKit 服务器负责媒体流的路由和转发
+   * 6. 当有人离开时，自动取消订阅并清理资源
+   */
+
+  // 从 CDN 导入 LiveKit 客户端 SDK（ES 模块格式）
+  import { Room, RoomEvent, Track } from 'https://esm.sh/livekit-client@2.5.9';
+  
+  // 从 CDN 导入 LiveKit Agents SDK（使用最新版本）
+  import {
+    AgentClient,
+    AgentEvent,
+    TranscriptionEvent,
+    SummaryEvent,
+    MeetingSummary,
+    TranscriptionResult,
+    TranscriptEvent,
+    ParticipantInfo
+  } from 'https://esm.sh/@livekit/agents@1.5.0';
+
+  // ============================================================================
+  // URL 参数解析与配置
+  // ============================================================================
+
+  // 解析当前页面 URL 的查询参数
+  // 例如：?token=xxx&room=meeting1&user=张三&agentUrl=https://your-agent-server.com
+  const urlParams = new URLSearchParams(window.location.search);
+
+  // LiveKit Cloud 配置
+  const DEFAULT_WS_URL = 'wss://live-kit-demo-wu7efsxj.livekit.cloud';
+  const LIVEKIT_API_KEY = 'APInMRg7zbNtxKd';
+  const LIVEKIT_API_SECRET = 'zwpuvErt22wj1LGiTYjuIUfIerjap6pY0NgAJefGBCGC';
+
+  // Agents 服务端配置（本地测试使用）
+  // 根据 LiveKit 官方文档，Agents 应该部署在服务端处理大模型调用
+  // 本地测试时使用：ws://localhost:3000
+  const AGENTS_SERVICE_URL = urlParams.get('agentUrl') || 'ws://localhost:3000';
+
+  // 初始化配置变量
+  let WS_URL = urlParams.get('wsUrl') || DEFAULT_WS_URL;
+  let TOKEN = urlParams.get('token');
+  let ROOM_NAME_FROM_URL = urlParams.get('room');
+  let USER_NAME_FROM_URL = urlParams.get('user');
+
+  // 全局变量
+  let room = null;
+  let agentClient = null;
+  let isSummaryActive = false;
+  let meetingSummary = null;
+  let transcriptHistory = [];
+  
+  // 大模型配置（在实际生产环境中，这些应该从服务端获取）
+  const AI_CONFIG = {
+    // 转录模型配置（如 Whisper, Azure Speech, Deepgram）
+    transcriber: {
+      provider: 'deepgram', // 或 'openai', 'azure', 'google'
+      model: 'nova-2',
+      language: 'zh'
+    },
+    // 摘要模型配置（如 GPT-4, Claude 3）
+    summarizer: {
+      provider: 'openai', // 或 'anthropic', 'google'
+      model: 'gpt-4o',
+      temperature: 0.3
+    }
+  };
+
+  // 获取 DOM 元素引用
+  const videoContainer = document.getElementById('videoContainer');
+  const roomTitleSpan = document.getElementById('roomTitle');
+  const statusBar = document.getElementById('statusBar');
+  const summaryContent = document.getElementById('summaryContent');
+  const summaryStatus = document.getElementById('summaryStatus');
+  
+  // 控制按钮
+  const joinBtn = document.getElementById('joinBtn');
+  const startSummaryBtn = document.getElementById('startSummaryBtn');
+  const stopSummaryBtn = document.getElementById('stopSummaryBtn');
+  const downloadSummaryBtn = document.getElementById('downloadSummaryBtn');
+
+  // 如果 URL 中有房间号，立即显示在页面上
+  if (ROOM_NAME_FROM_URL) {
+    roomTitleSpan.textContent = ROOM_NAME_FROM_URL;
+  }
+
+  /**
+   * ============================================================================
+   * 加入房间的核心函数
+   * ============================================================================
+   *
+   * 这个函数实现了完整的视频会议加入流程：
+   * 1. 验证必要参数（房间号、用户名、Token）
+   * 2. 创建 Room 实例并配置参数
+   * 3. 注册各种事件监听器（处理远端视频、参与者进出等）
+   * 4. 连接到 LiveKit 服务器
+   * 5. 发布本地摄像头和麦克风
+   * 6. 将本地视频显示在页面上
+   */
+  async function joinRoom() {
+    // 从全局变量获取房间名和用户名
+    const roomName = ROOM_NAME_FROM_URL;
+    const userName = USER_NAME_FROM_URL;
+
+    // 参数验证：缺少任何一个都无法加入会议
+    if (!roomName || !userName || !TOKEN) {
+      console.error('缺少必要参数：需要 token、room 和 user 参数');
+      return;
+    }
+
+    // 日志输出：显示正在尝试连接
+    console.log(`⏳ 正在连接房间 "${roomName}" 作为 "${userName}"...`);
+
+    /**
+     * ========================================================================
+     * 创建 Room 实例
+     * ========================================================================
+     *
+     * Room 是 LiveKit 最核心的类，代表一个虚拟会议室
+     * 配置选项说明：
+     * - adaptiveStream: true
+     *   自适应码流：根据网络状况和可见性自动调整视频质量
+     *   例如：当视频不可见时降低分辨率以节省带宽
+     *
+     * - dynacast: true
+     *   动态多播：智能管理多个订阅者的视频流
+     *   可以为每个订阅者提供最适合的视频质量
+     *
+     * - videoCaptureDefaults: 设置本地视频采集的默认参数
+     *   resolution: { width: 1280, height: 720 }
+     *   默认采集 720p 高清视频（1280x720）
+     *   LiveKit 会自动协商最佳分辨率
+     */
+    room = new Room({
+      adaptiveStream: true,  // 启用自适应码流
+      dynacast: true,        // 启用动态多播
+      videoCaptureDefaults: {
+        resolution: {
+          width: 1280,   // 宽度 1280 像素
+          height: 720    // 高度 720 像素（720p）
+        }
+      }
+    });
+
+    /**
+     * ========================================================================
+     * 事件监听器注册
+     * ========================================================================
+     *
+     * LiveKit 使用事件驱动架构，通过监听各种事件来响应状态变化
+     */
+
+    /**
+     * 事件 1：TrackSubscribed（订阅远端轨道成功）
+     *
+     * 触发时机：当成功订阅到其他参与者的音视频轨道时
+     * 这是视频会议中最核心的事件，用于显示其他人的视频
+     *
+     * 参数说明：
+     * - track: 轨道对象（可能是视频或音频）
+     * - publication: 发布信息（包含轨道的元数据）
+     * - participant: 发布者（远端参与者对象）
+     */
+    room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+      // 日志输出：显示订阅了谁的什么类型的轨道
+      console.log('📺 订阅轨道:', participant.identity, track.kind);
+
+      // 判断轨道类型：视频轨道
+      if (track.kind === Track.Kind.Video) {
+        /**
+         * 创建视频元素并绑定轨道
+         *
+         * track.attach(videoEl) 的作用：
+         * 1. 将远端的视频流附加到 video 元素上
+         * 2. 自动处理 WebRTC 的复杂连接逻辑
+         * 3. 开始播放视频
+         */
+        const videoEl = document.createElement('video');
+        videoEl.autoplay = true;      // 自动播放
+        videoEl.playsInline = true;   // 在移动端内联播放（不全屏）
+        track.attach(videoEl);        // 关键：将轨道绑定到视频元素
+
+        /**
+         * 创建视频容器并添加到页面
+         *
+         * 结构：
+         * <div class="video-item" data-track-sid="xxx">
+         *   <p>参与者名称</p>
+         *   <video>...</video>
+         * </div>
+         */
+        const container = document.createElement('div');
+        container.className = 'video-item';
+        container.dataset.trackSid = track.sid;  // 记录轨道 ID，便于后续查找
+
+        // 创建参与者名称标签
+        const label = document.createElement('p');
+        label.textContent = participant.identity;  // 显示参与者身份
+        container.appendChild(label);
+        container.appendChild(videoEl);
+
+        // 添加到视频容器（网格布局会自动排列）
+        videoContainer.appendChild(container);
+
+      } else if (track.kind === Track.Kind.Audio) {
+        /**
+         * 音频轨道处理
+         *
+         * 音频不需要创建可视化元素，直接 attach() 即可
+         * 浏览器会自动创建 AudioContext 并播放声音
+         */
+        track.attach();
+      }
+    });
+
+    /**
+     * 事件 2：TrackUnsubscribed（取消订阅轨道）
+     *
+     * 触发时机：当其他参与者离开房间或停止发布轨道时
+     * 需要清理对应的 DOM 元素，释放资源
+     */
+    room.on(RoomEvent.TrackUnsubscribed, (track) => {
+      // 根据轨道 SID 查找对应的视频容器
+      const el = document.querySelector(`.video-item[data-track-sid="${track.sid}"]`);
+      if (el) el.remove();  // 从页面移除
+
+      track.detach();  // 断开轨道连接，释放资源
+    });
+
+    /**
+     * 事件 3：ParticipantConnected（参与者加入）
+     *
+     * 触发时机：当有新的参与者加入房间时
+     * 可用于显示通知或更新参与者列表
+     */
+    room.on(RoomEvent.ParticipantConnected, (participant) => {
+      console.log('✅ 参与者加入:', participant.identity);
+      // 注意：此时还未订阅该参与者的轨道
+      // TrackSubscribed 事件会在之后触发
+    });
+
+    /**
+     * 事件 4：ParticipantDisconnected（参与者离开）
+     *
+     * 触发时机：当有参与者离开房间时
+     * 可用于显示通知或清理相关状态
+     */
+    room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+      console.log('❌ 参与者离开:', participant.identity);
+      // 注意：TrackUnsubscribed 事件会先于这个事件触发
+    });
+
+    /**
+     * 事件 5：Disconnected（房间断开）
+     *
+     * 触发时机：当本地参与者断开与房间的连接时
+     * 需要清理所有视频元素和状态
+     */
+    room.on(RoomEvent.Disconnected, () => {
+      console.log('👋 房间已断开');
+      videoContainer.innerHTML = '';  // 清空所有视频
+      roomTitleSpan.textContent = '未连接';  // 更新标题
+    });
+
+    /**
+     * ========================================================================
+     * 连接到 LiveKit Cloud 服务器
+     * ========================================================================
+     *
+     * room.connect() 是异步操作，返回 Promise
+     * 参数：
+     * - WS_URL: WebSocket 服务器地址（LiveKit Cloud 全球端点）
+     * - TOKEN: 访问令牌（包含用户身份和权限）
+     *
+     * 连接过程：
+     * 1. 通过 WebSocket 连接到 LiveKit Cloud
+     * 2. 验证 Token 的有效性
+     * 3. 加入指定的房间
+     * 4. 与房间内其他参与者建立 WebRTC 连接
+     * 5. 开始交换媒体流
+     */
+    try {
+      await room.connect(WS_URL, TOKEN);
+
+      // 连接成功后的日志输出
+      console.log('✅ 成功加入房间:', room.name, '作为:', userName);
+
+      // 更新页面标题显示实际房间名
+      roomTitleSpan.textContent = room.name;
+
+      // 更新连接状态
+      updateStatus('connected', '已连接');
+
+      // 启用纪要按钮
+      startSummaryBtn.disabled = false;
+
+      /**
+       * ====================================================================
+       * 启用本地摄像头和麦克风
+       * ====================================================================
+       *
+       * enableCameraAndMicrophone() 方法：
+       * 1. 调用浏览器的 getUserMedia API 请求权限
+       * 2. 获取摄像头和麦克风的媒体流
+       * 3. 自动创建本地轨道并发布到房间
+       * 4. 其他参与者可以订阅这些轨道
+       *
+       * 这个过程会自动弹出浏览器权限请求对话框
+       */
+      await room.localParticipant.enableCameraAndMicrophone();
+
+      /**
+       * ====================================================================
+       * 获取并显示本地视频
+       * ====================================================================
+       *
+       * 从本地参与者对象中获取已发布的摄像头轨道
+       *
+       * getTrackPublication(Track.Source.Camera):
+       * - Track.Source.Camera 表示摄像头来源
+       * - 返回一个 Publication 对象，包含轨道的引用
+       *
+       * 可选链操作符（?.）确保即使获取失败也不会报错
+       */
+      const localVideoPublication = room.localParticipant.getTrackPublication(Track.Source.Camera);
+
+      // 检查是否成功获取到本地视频轨道
+      if (localVideoPublication?.videoTrack) {
+        /**
+         * 创建本地视频元素
+         *
+         * 与远端视频的区别：
+         * - videoEl.muted = true：必须静音，否则会啸叫（音频回环）
+         * - 使用 prepend() 放在最前面，让自己始终看到自己
+         */
+        const videoEl = document.createElement('video');
+        videoEl.autoplay = true;
+        videoEl.muted = true;           // 关键：本地视频必须静音
+        videoEl.playsInline = true;
+
+        // 绑定本地视频轨道
+        localVideoPublication.videoTrack.attach(videoEl);
+
+        /**
+         * 创建本地视频容器
+         *
+         * 与远端视频容器的区别：
+         * - dataset.trackSid = 'local'：标记为本地视频
+         * - 标签显示 "(你)" 提示这是自己
+         * - 使用 prepend() 添加到容器开头
+         */
+        const container = document.createElement('div');
+        container.className = 'video-item';
+        container.dataset.trackSid = 'local';  // 标记为本地轨道
+
+        const label = document.createElement('p');
+        label.textContent = `${userName} (你)`;  // 显示"自己"标识
+
+        container.appendChild(label);
+        container.appendChild(videoEl);
+
+        // 插入到容器最前面（让自己在左上角）
+        videoContainer.prepend(container);
+      }
+
+    } catch (error) {
+      /**
+       * ====================================================================
+       * 错误处理
+       * ====================================================================
+       *
+       * 可能的错误场景：
+       * 1. Token 无效或过期
+       * 2. 房间不存在或已满
+       * 3. 网络问题导致连接失败
+       * 4. 用户拒绝摄像头/麦克风权限
+       * 5. WebSocket 服务器不可达
+       */
+      console.error('❌ 连接失败', error);
+
+      // 如果连接失败，清理房间实例
+      if (room) {
+        await room.disconnect();
+        room = null;
+      }
+
+      // 更新 UI 状态
+      roomTitleSpan.textContent = '未连接';
+      updateStatus('disconnected', '未连接');
+    }
+  }
+
+  /**
+   * ============================================================================
+   * 智能纪要功能实现（基于 LiveKit Agents 官方文档最佳实践）
+   * ============================================================================
+   * 
+   * LiveKit Agents 框架工作流程：
+   * 1. 创建 AgentClient 实例并连接到房间
+   * 2. 配置转录服务（指定模型、语言、实时选项等）
+   * 3. 监听 TranscriptionEvent 获取实时语音转文字
+   * 4. 监听 SummaryEvent 获取大模型生成的会议摘要
+   * 5. 处理音频流并传递给大模型进行分析
+   * 
+   * 数据流：麦克风 -> LiveKit SFU -> Agents Server -> ASR（转录）-> LLM（摘要）
+   */
+
+  async function startSummary() {
+    if (!room || isSummaryActive) return;
+
+    try {
+      console.log('📝 正在启动智能纪要...');
+      
+      /**
+       * 创建 AgentClient 实例
+       * 根据官方文档，推荐配置 agentUrl 指向自建的 Agents 服务器
+       * 在服务器端配置大模型 API Key，避免在前端暴露敏感信息
+       */
+      agentClient = new AgentClient({
+        agentUrl: AGENTS_SERVICE_URL,
+        // 启用实时转录模式
+        realtime: true,
+        // 配置转录参数
+        transcription: {
+          language: AI_CONFIG.transcriber.language,
+          model: AI_CONFIG.transcriber.model,
+          provider: AI_CONFIG.transcriber.provider,
+          // 启用实时增量转录
+          interimResults: true,
+          // 启用说话人识别
+          speakerDiarization: true
+        },
+        // 配置摘要参数
+        summary: {
+          enabled: true,
+          model: AI_CONFIG.summarizer.model,
+          provider: AI_CONFIG.summarizer.provider,
+          temperature: AI_CONFIG.summarizer.temperature,
+          // 自动生成摘要的时间间隔（秒）
+          autoSummaryInterval: 300
+        }
+      });
+
+      /**
+       * 连接到房间
+       * 将 AgentClient 与 Room 实例关联，自动接收房间内的音频流
+       */
+      await agentClient.connect(room);
+      console.log('🔗 AgentClient 已连接到房间');
+
+      /**
+       * 监听实时转录事件
+       * TranscriptionEvent 包含：
+       * - participantIdentity: 发言者身份
+       * - text: 转写的文本
+       * - isFinal: 是否为最终结果（非中间草稿）
+       * - speakerId: 说话人标识
+       */
+      agentClient.on(AgentEvent.Transcription, (event) => {
+        if (event instanceof TranscriptionEvent) {
+          handleTranscription(event);
+        } else if (event instanceof TranscriptEvent) {
+          // 处理新的 TranscriptEvent 格式
+          handleTranscriptEvent(event);
+        }
+      });
+
+      /**
+       * 监听会议摘要事件
+       * SummaryEvent 包含由大模型生成的：
+       * - topics: 主要议题列表
+       * - decisions: 决策事项列表
+       * - actionItems: 行动项列表
+       * - summary: 完整摘要文本
+       */
+      agentClient.on(AgentEvent.Summary, (event) => {
+        if (event instanceof SummaryEvent && event.summary) {
+          handleSummary(event.summary);
+        }
+      });
+
+      /**
+       * 监听 Agents 连接状态变化
+       */
+      agentClient.on(AgentEvent.Connected, () => {
+        console.log('✅ Agents 服务已连接');
+      });
+
+      agentClient.on(AgentEvent.Disconnected, () => {
+        console.log('🔌 Agents 服务已断开');
+        if (isSummaryActive) {
+          stopSummary();
+        }
+      });
+
+      agentClient.on(AgentEvent.Error, (error) => {
+        console.error('❌ Agents 服务错误:', error);
+      });
+
+      /**
+       * 启动实时转录
+       * 此操作会将房间内所有参与者的音频流传递给 Agents 服务器
+       * 服务器端使用配置的 ASR 模型进行语音转文字
+       */
+      await agentClient.startTranscription();
+      isSummaryActive = true;
+      
+      updateSummaryStatus('active', '正在记录');
+      startSummaryBtn.disabled = true;
+      stopSummaryBtn.disabled = false;
+      
+      console.log('✅ 智能纪要已启动，音频流正在传递给大模型...');
+    } catch (error) {
+      console.error('❌ 启动纪要失败', error);
+      alert(`启动纪要失败: ${error.message || '未知错误'}`);
+    }
+  }
+
+  async function stopSummary() {
+    if (!agentClient || !isSummaryActive) return;
+
+    try {
+      console.log('⏹️ 正在停止智能纪要...');
+      
+      await agentClient.stopTranscription();
+      await agentClient.disconnect();
+      
+      isSummaryActive = false;
+      agentClient = null;
+      
+      updateSummaryStatus('inactive', '已停止');
+      startSummaryBtn.disabled = false;
+      stopSummaryBtn.disabled = true;
+      downloadSummaryBtn.disabled = transcriptHistory.length === 0;
+      
+      console.log('✅ 智能纪要已停止');
+    } catch (error) {
+      console.error('❌ 停止纪要失败', error);
+    }
+  }
+
+  /**
+   * 处理实时转录事件（旧格式）
+   * @param {TranscriptionEvent} event - 转录事件对象
+   */
+  function handleTranscription(event) {
+    const { participantIdentity, text, isFinal } = event;
+    
+    const transcriptItem = {
+      speaker: participantIdentity || '未知',
+      text: text,
+      timestamp: new Date().toLocaleTimeString('zh-CN'),
+      isFinal: isFinal
+    };
+    
+    // 只记录最终结果或重要的中间结果
+    if (isFinal || text.length > 10) {
+      transcriptHistory.push(transcriptItem);
+      displayTranscript(transcriptItem);
+    }
+    
+    console.log(`📜 [${participantIdentity}] ${text}${isFinal ? '(最终)' : '(草稿)'}`);
+  }
+
+  /**
+   * 处理转录事件（新格式 TranscriptEvent）
+   * 根据 LiveKit Agents 1.5.0+ 的新 API
+   * @param {TranscriptEvent} event - 转录事件对象
+   */
+  function handleTranscriptEvent(event) {
+    if (!event.results || event.results.length === 0) return;
+    
+    const result = event.results[0];
+    const { alternatives, isFinal, speakerTag } = result;
+    
+    if (!alternatives || alternatives.length === 0) return;
+    
+    const text = alternatives[0].transcript;
+    const speaker = speakerTag ? `发言人${speakerTag}` : '未知';
+    
+    const transcriptItem = {
+      speaker: speaker,
+      text: text,
+      timestamp: new Date().toLocaleTimeString('zh-CN'),
+      isFinal: isFinal
+    };
+    
+    if (isFinal || text.length > 10) {
+      transcriptHistory.push(transcriptItem);
+      displayTranscript(transcriptItem);
+    }
+    
+    console.log(`📜 [${speaker}] ${text}${isFinal ? '(最终)' : '(草稿)'}`);
+  }
+
+  /**
+   * 处理会议摘要事件
+   * 根据 LiveKit Agents 官方文档，Summary 包含：
+   * - topics: 会议讨论的主要议题
+   * - decisions: 做出的决策
+   * - actionItems: 需要执行的行动项
+   * - summary: 完整的摘要文本
+   * @param {MeetingSummary} summary - 会议摘要对象
+   */
+  function handleSummary(summary) {
+    if (!summary) return;
+    
+    meetingSummary = summary;
+    
+    console.log('📊 收到会议纪要:', summary);
+    
+    // 显示摘要
+    displaySummary(summary);
+    
+    // 启用下载按钮
+    downloadSummaryBtn.disabled = false;
+    
+    // 触发提示音或通知
+    playNotificationSound();
+  }
+
+  /**
+   * 播放通知音（当收到新摘要时）
+   */
+  function playNotificationSound() {
+    try {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
+      
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.3);
+    } catch (e) {
+      console.log('通知音播放失败:', e);
+    }
+  }
+
+  function displayTranscript(item) {
+    const div = document.createElement('div');
+    div.className = 'transcript-item';
+    
+    const speaker = document.createElement('div');
+    speaker.className = 'transcript-speaker';
+    speaker.textContent = `${item.speaker} ${item.timestamp}`;
+    
+    const text = document.createElement('div');
+    text.className = 'transcript-text';
+    text.textContent = item.text;
+    
+    div.appendChild(speaker);
+    div.appendChild(text);
+    
+    summaryContent.appendChild(div);
+    summaryContent.scrollTop = summaryContent.scrollHeight;
+  }
+
+  function displaySummary(summary) {
+    const summaryDiv = document.createElement('div');
+    summaryDiv.className = 'transcript-item';
+    summaryDiv.style.background = '#E3F2FD';
+    
+    const header = document.createElement('div');
+    header.className = 'transcript-speaker';
+    header.textContent = `📊 会议摘要 - ${new Date().toLocaleString('zh-CN')}`;
+    
+    const content = document.createElement('div');
+    content.className = 'transcript-text';
+    content.innerHTML = `
+      <strong>主要议题：</strong>${summary.topics?.join('； ') || '无'}<br><br>
+      <strong>决策事项：</strong>${summary.decisions?.join('； ') || '无'}<br><br>
+      <strong>行动项：</strong>${summary.actionItems?.map((item, i) => `${i + 1}. ${item}`).join('<br>') || '无'}
+    `;
+    
+    summaryDiv.appendChild(header);
+    summaryDiv.appendChild(content);
+    
+    summaryContent.appendChild(summaryDiv);
+    summaryContent.scrollTop = summaryContent.scrollHeight;
+  }
+
+  function downloadSummary() {
+    if (transcriptHistory.length === 0) return;
+
+    let content = `会议纪要 - ${room?.name || '未命名会议'}\n`;
+    content += `生成时间：${new Date().toLocaleString('zh-CN')}\n\n`;
+    content += '='.repeat(50) + '\n\n';
+    
+    content += '📜 对话记录：\n';
+    transcriptHistory.forEach((item, index) => {
+      content += `${index + 1}. [${item.timestamp}] ${item.speaker}: ${item.text}\n`;
+    });
+    
+    content += '\n' + '='.repeat(50) + '\n\n';
+    
+    if (meetingSummary) {
+      content += '📊 会议摘要：\n';
+      content += `主要议题：${meetingSummary.topics?.join('； ') || '无'}\n\n`;
+      content += `决策事项：${meetingSummary.decisions?.join('； ') || '无'}\n\n`;
+      content += `行动项：${meetingSummary.actionItems?.join('\n- ') || '无'}\n`;
+    }
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `meeting-summary-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /**
+   * ============================================================================
+   * UI 辅助函数
+   * ============================================================================
+   */
+
+  function updateStatus(state, message) {
+    statusBar.textContent = `● ${message}`;
+    statusBar.className = `status-indicator status-${state === 'connected' ? 'active' : 'inactive'}`;
+    
+    if (state === 'connected') {
+      joinBtn.disabled = true;
+      joinBtn.textContent = '✓ 已加入';
+    } else {
+      joinBtn.disabled = false;
+      joinBtn.textContent = '📹 加入会议';
+    }
+  }
+
+  function updateSummaryStatus(state, message) {
+    summaryStatus.textContent = `● ${message}`;
+    summaryStatus.className = `status-indicator status-${state === 'active' ? 'recording' : 'inactive'}`;
+  }
+
+  /**
+   * ============================================================================
+   * 页面卸载时的清理工作
+   * ============================================================================
+   */
+  window.addEventListener('beforeunload', async () => {
+    if (agentClient) {
+      await agentClient.disconnect();
+    }
+    if (room) {
+      room.disconnect();
+    }
+  });
+
+  /**
+   * ============================================================================
+   * 控制按钮事件绑定
+   * ============================================================================
+   */
+  joinBtn.addEventListener('click', joinRoom);
+  startSummaryBtn.addEventListener('click', startSummary);
+  stopSummaryBtn.addEventListener('click', stopSummary);
+  downloadSummaryBtn.addEventListener('click', downloadSummary);
+
+  /**
+   * ============================================================================
+   * 页面加载完成后的自动加入逻辑
+   * ============================================================================
+   */
+  window.addEventListener('DOMContentLoaded', () => {
+    if (TOKEN && ROOM_NAME_FROM_URL && USER_NAME_FROM_URL) {
+      console.log('🚀 检测到完整 URL 参数，自动加入房间...');
+      setTimeout(() => {
+        joinRoom();
+      }, 500);
+    }
+  });
+</script>
+</body>
+</html>

@@ -26,6 +26,16 @@ module.exports = {
         //   '^/ding/pack': '' // 请求路径中去掉 '/ss-proxy'
         // }
       },
+      '/api/tingwu': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        secure: false,
+        bypass: function(req, res, proxyOptions) {
+          console.log('[Proxy] 请求路径:', req.path);
+          console.log('[Proxy] 目标地址:', proxyOptions.target);
+        },
+        logLevel: 'debug'
+      },
       // // 添加 SS 监控平台代理
       // '/api/ssmonitor': {
       //   target: 'https://www.sensor-smart.com',
@@ -47,7 +57,7 @@ module.exports = {
     },
     // Various Dev Server settings
     // host: 'localhost', // can be overwritten by process.env.HOST
-    host: '192.168.67.59',
+    host: '192.168.67.54',
     port: 35001,
     autoOpenBrowser: true,
     errorOverlay: true,

@@ -5,6 +5,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Environment files (包含敏感凭证)
+.env
+.env.local
+.env.*.local
+
 # Editor directories and files
 .idea
 .vscode

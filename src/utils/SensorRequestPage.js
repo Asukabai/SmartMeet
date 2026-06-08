@@ -103,6 +103,12 @@ const SensorRequestPage = {
           callSuccess(respData);
         }, callFail);
       },
+      // 获取面试会议配置（不需要token，直接使用会议标识）
+      Ding_GetMianShiConfigByOnce(param, callSuccess, callFail) {
+        ssDing.PostDataUrlPage("Ding_GetMianShiConfigByOnce", param, true, respData => {
+          callSuccess(respData);
+        }, callFail);
+      },
       // 视频会议接口请求（带token过期回调）
       SensorRequestMeeting(methodName, param, callSuccess, callFail, onTokenExpired) {
         ssDing.PostDataUrlMeeting(methodName, param, true, respData => {
